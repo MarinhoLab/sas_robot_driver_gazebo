@@ -28,3 +28,5 @@ sas_simulator_server_gazebo_node:
     service_name: "/world/ur3e_world/control"
     thread_sampling_time_sec: 0.01
     autostart: true
+    # Optional: move the Gazebo GUI's view here once it is up, [x, y, z, roll, pitch, yaw] (m, rad).
+    # gui_camera_pose: [x, y, z, roll, pitch, yaw]

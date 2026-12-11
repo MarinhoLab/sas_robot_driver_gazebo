@@ -89,12 +89,21 @@ Each node loads its parameters from a YAML configuration file. The default is
 | `service_name` | string | **Mandatory** | none — must be provided | Gazebo world control service name (e.g. `/world/<world>/control`) |
 | `thread_sampling_time_sec` | double | Optional | `0.01` | Sampling period of the control loop |
 | `autostart` | bool | Optional | `true` | Start the simulation on node startup |
+| `gui_camera_pose` | double[6] | Optional | `[]` (off) | `[x, y, z, roll, pitch, yaw]` (m, rad, world frame): once the Gazebo GUI is up, move its view there |
+| `gui_camera_timeout_sec` | double | Optional | `60.0` | How long to wait for the GUI before giving up on `gui_camera_pose` |
 
 **How mandatory/optional is determined in code:**
 - **Mandatory** params are read with `sas::get_ros_parameter(...)` — if missing, the node throws and fails to start.
 - **Optional** params are read with `sas::get_ros_optional_parameter(..., <default>)` — they carry in-code defaults.
 
 **Launch arguments** (`simulator_server_launch.py`): `name` and `config_file`. The simulation is autostarted by default (`autostart: true` in the configuration file and in the node's in-code default); to disable it, pass a configuration file that sets `autostart: false` (e.g. `ros2 launch sas_robot_driver_gazebo simulator_server_launch.py config_file:=/path/to/no_autostart.yaml`).
+
+**Initial GUI view** (`gui_camera_pose`): a world's `<camera_pose>` is applied only when the GUI
+exists before the world loads, so `gz sim world.sdf` usually opens on Gazebo's default view
+instead. With `gui_camera_pose` set, the node waits for the GUI's `/gui/move_to/pose` service
+(the `CameraTracking` plugin, part of Gazebo's default GUI layout; a world with its own `<gui>`
+must list it) and moves the view there. Without a GUI (`gz sim -s`), it gives up after
+`gui_camera_timeout_sec` and nothing else changes.
 
 #### Sample launches
 

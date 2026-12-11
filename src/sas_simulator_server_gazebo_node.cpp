@@ -29,8 +29,16 @@
  * @file sas_simulator_server_gazebo_node.cpp
  * @brief Gazebo simulator server node.
  *
- * Exposes Gazebo simulation control through ROS.
+ * Exposes Gazebo simulation control through ROS and, optionally, moves the Gazebo GUI's
+ * view to a configured pose once the GUI is up.
  */
+
+#include <algorithm>
+#include <chrono>
+#include <memory>
+#include <cmath>
+#include <stdexcept>
+#include <vector>
 
 #include <gz/msgs.hh>
 #include <gz/transport.hh>
@@ -89,6 +97,85 @@ void stop_simulation_callback(gz::transport::Node& node, const std::string& serv
 }
 
 /**
+ * @brief Move the Gazebo GUI's view to a fixed pose once the GUI is up.
+ *
+ * A world's `<camera_pose>` (MinimalScene) is applied only when the GUI exists before the world
+ * loads; a GUI started together with the world, the usual `gz sim world.sdf`, opens on Gazebo's
+ * default view instead. The GUI's CameraTracking plugin (in Gazebo's default GUI layout) offers
+ * the `/gui/move_to/pose` service; this waits for it to appear and sends it the pose a few times,
+ * since the service is advertised as the plugin loads, possibly before the scene's camera exists.
+ * Nothing is sent, and nothing waits, without a GUI: headless runs are unaffected.
+ */
+class GuiCameraMover
+{
+public:
+    /**
+     * @param pose [x, y, z, roll, pitch, yaw] in the world frame (m, rad).
+     * @param timeout_sec How long to wait for the GUI before giving up.
+     */
+    GuiCameraMover(const std::vector<double>& pose, double timeout_sec)
+        : timeout_{std::chrono::duration<double>(timeout_sec)}, start_{std::chrono::steady_clock::now()}
+    {
+        if (pose.size() != 6)
+            throw std::runtime_error("gui_camera_pose must have 6 values [x, y, z, roll, pitch, yaw], got " +
+                                     std::to_string(pose.size()));
+        const double cr = std::cos(pose[3] / 2), sr = std::sin(pose[3] / 2);
+        const double cp = std::cos(pose[4] / 2), sp = std::sin(pose[4] / 2);
+        const double cy = std::cos(pose[5] / 2), sy = std::sin(pose[5] / 2);
+        auto* p = request_.mutable_pose();
+        p->mutable_position()->set_x(pose[0]);
+        p->mutable_position()->set_y(pose[1]);
+        p->mutable_position()->set_z(pose[2]);
+        p->mutable_orientation()->set_w(cr * cp * cy + sr * sp * sy);
+        p->mutable_orientation()->set_x(sr * cp * cy - cr * sp * sy);
+        p->mutable_orientation()->set_y(cr * sp * cy + sr * cp * sy);
+        p->mutable_orientation()->set_z(cr * cp * sy - sr * sp * cy);
+    }
+
+    /**
+     * @brief Call from the node's loop: does at most one check or request per second.
+     * @return false once it is done (the view was moved, or the GUI never appeared).
+     */
+    bool update(gz::transport::Node& node, const rclcpp::Logger& logger)
+    {
+        const auto now = std::chrono::steady_clock::now();
+        if (now - last_attempt_ < std::chrono::seconds(1))
+            return true;
+        last_attempt_ = now;
+        if (requests_sent_ == 0)
+        {
+            std::vector<std::string> services;
+            node.ServiceList(services);
+            if (std::find(services.begin(), services.end(), kService) == services.end())
+            {
+                if (now - start_ > timeout_)
+                {
+                    RCLCPP_INFO_STREAM(logger, "No " << kService << " (no Gazebo GUI?): gui_camera_pose not applied.");
+                    return false;
+                }
+                return true;
+            }
+        }
+        node.Request(kService, request_, &GuiCameraMover::response_callback);
+        if (++requests_sent_ < kRequests)
+            return true;
+        RCLCPP_INFO_STREAM(logger, "Moved the Gazebo GUI's view to gui_camera_pose.");
+        return false;
+    }
+
+private:
+    static void response_callback(const gz::msgs::Boolean&, const bool) {}
+
+    static constexpr const char* kService = "/gui/move_to/pose";
+    static constexpr int kRequests = 5;
+    gz::msgs::GUICamera request_;
+    std::chrono::duration<double> timeout_;
+    std::chrono::steady_clock::time_point start_;
+    std::chrono::steady_clock::time_point last_attempt_{};
+    int requests_sent_{0};
+};
+
+/**
  * @brief Run the Gazebo simulator server node.
  *
  * Reads ROS parameters, binds Gazebo control requests to a SimulatorServer,
@@ -109,6 +196,13 @@ int main(int argc, char** argv)
         sas::get_ros_optional_parameter(node, "thread_sampling_time_sec", sampling_time, 0.01);
         bool autostart;
         sas::get_ros_optional_parameter(node, "autostart", autostart, true);
+        std::vector<double> gui_camera_pose;
+        sas::get_ros_optional_parameter(node, "gui_camera_pose", gui_camera_pose, std::vector<double>{});
+        double gui_camera_timeout;
+        sas::get_ros_optional_parameter(node, "gui_camera_timeout_sec", gui_camera_timeout, 60.0);
+        std::unique_ptr<GuiCameraMover> gui_camera_mover;
+        if (!gui_camera_pose.empty())
+            gui_camera_mover = std::make_unique<GuiCameraMover>(gui_camera_pose, gui_camera_timeout);
 
         sas::Clock clock{sampling_time};
 
@@ -128,6 +222,8 @@ int main(int argc, char** argv)
         while (!ss.should_shutdown())
         {
             rclcpp::spin_some(node);
+            if (gui_camera_mover && !gui_camera_mover->update(gazebo_node, node->get_logger()))
+                gui_camera_mover.reset();
             clock.update_and_sleep();
         }
 
