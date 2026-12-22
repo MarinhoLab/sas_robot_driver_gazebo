@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-sudo apt-get update && sudo apt-get upgrade -y
+sudo apt-get update && sudo apt-get upgrade --with-new-pkgs -y
 sudo apt-get remove -y ros-jazzy-sas-robot-driver-gazebo
 
 cd /root/sas_robot_driver_gazebo_devel
