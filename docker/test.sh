@@ -1,6 +1,6 @@
 #!/bin/bash
+set -e
 
-sudo apt-get install tree
 sudo apt-get update && sudo apt-get upgrade -y
 sudo apt-get remove -y ros-jazzy-sas-robot-driver-gazebo
 sudo apt-get install -y xvfb tree
@@ -73,4 +73,5 @@ timeout --signal SIGINT 20 ros2 launch sas_robot_driver_gazebo object_server_lau
 timeout --signal SIGINT 20 ros2 launch sas_robot_driver_gazebo simulator_server_launch.py &
 timeout --signal SIGINT 20 ros2 launch sas_robot_driver_gazebo robot_driver_server_launch.py &
 cd sdf
-timeout --signal SIGINT 20 gz sim -s ./r820_world.sdf
+# `timeout` exits with 124 when time is up, which is a pass.
+timeout --signal SIGINT 20 gz sim -s ./r820_world.sdf || [ $? -eq 124 ]
