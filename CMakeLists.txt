@@ -108,22 +108,6 @@ unset(RCLCPP_LOCAL_BINARY_NAME)
 # CPP Binary Block [END] #
 ##########################
 
-############################
-# Test Block [BEGIN]       #
-# vvvvvvvvvvvvvvvvvvvvvvvv #
-# Standalone loader test (run with a SDF model as argument,
-# e.g. test_sdf_serial_manipulator_loader sdf/r820.sdf).
-add_executable(test_sdf_serial_manipulator_loader
-    src/test_sdf_serial_manipulator_loader.cc
-)
-
-target_link_libraries(test_sdf_serial_manipulator_loader
-    serial_manipulator_sdf
-)
-# ^^^^^^^^^^^^^^^^^^ #
-# Test Block [END]     #
-##########################
-
 ament_python_install_package(${PROJECT_NAME})
 
 #########################
@@ -396,5 +380,39 @@ ament_environment_hooks(
     "${CMAKE_CURRENT_SOURCE_DIR}/env-hooks/sas_robot_driver_gazebo.dsv.in"
     "${CMAKE_CURRENT_SOURCE_DIR}/env-hooks/gz_sim_resource_path.sh.in"
 )
+
+if(BUILD_TESTING)
+    find_package(ament_cmake_gtest REQUIRED)
+    find_package(ament_cmake_pytest REQUIRED)
+    find_package(ament_cmake_test REQUIRED)
+
+    ament_add_gtest(test_sdf_loader test/test_sdf_loader.cpp TIMEOUT 60)
+    target_link_libraries(test_sdf_loader serial_manipulator_sdf)
+
+    # The kinematics of this package's robots, compared with matrices.
+    # Can also be run by hand: test_sdf_serial_manipulator_loader sdf/r820.sdf
+    add_executable(test_sdf_serial_manipulator_loader
+        src/test_sdf_serial_manipulator_loader.cc
+    )
+    target_link_libraries(test_sdf_serial_manipulator_loader
+        serial_manipulator_sdf
+    )
+    foreach(FILE_AND_JOINTS "r820 7" "r820_world 7" "ur3e 6" "ur3e_world 6" "ur30 6" "ur30_world 6")
+        separate_arguments(FILE_AND_JOINTS)
+        list(GET FILE_AND_JOINTS 0 FILE)
+        list(GET FILE_AND_JOINTS 1 JOINTS)
+        ament_add_test(test_kinematics_${FILE}
+            COMMAND $<TARGET_FILE:test_sdf_serial_manipulator_loader> sdf/${FILE}.sdf ${JOINTS}
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+            TIMEOUT 60
+            GENERATE_RESULT_FOR_RETURN_CODE_ZERO)
+    endforeach()
+
+    add_executable(fake_window test/fake_window.cpp)
+    target_link_libraries(fake_window gz-transport13::core)
+    ament_add_pytest_test(test_simulation test/test_simulation.py
+        ENV FAKE_WINDOW=$<TARGET_FILE:fake_window>
+        TIMEOUT 600)
+endif()
 
 ament_package()

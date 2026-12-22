@@ -285,7 +285,7 @@ int main(int argc, char** argv)
     // model is resolved via the reported source scope, which works for both
     // model files (scope == model name) and world files (nested scope).
     const std::filesystem::path fs_path(path);
-    const std::string base_dir = fs_path.is_relative() ? std::string(".") : fs_path.parent_path().string();
+    const std::string base_dir = fs_path.has_parent_path() ? fs_path.parent_path().string() : std::string(".");
     sdf::ParserConfig config;
     config.SetFindCallback(
         [base_dir](const std::string& uri) -> std::string

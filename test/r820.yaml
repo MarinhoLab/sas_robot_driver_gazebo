@@ -1,0 +1,17 @@
+# As config/config.yaml, for sdf/r820_world.sdf
+r820_1:
+  ros__parameters:
+    joint_names: ["joint1", "joint2", "joint3", "joint4", "joint5", "joint6", "joint7"]
+    joint_positions_topic_prefix: "/model/r820/joint/"
+    joint_states_topic: "/world/r820_world/model/r820/model/r820_position_controller/model/r820/joint_state"
+    robot_name: "r820_1"
+
+sas_object_server_gazebo_node:
+  ros__parameters:
+    set_pose_service_name: "/world/r820_world/set_pose"
+    get_pose_topic_name: "/world/r820_world/absolute_pose/info"
+    entity_names: ["frame_x", "frame_xd"]
+
+sas_simulator_server_gazebo_node:
+  ros__parameters:
+    service_name: "/world/r820_world/control"
