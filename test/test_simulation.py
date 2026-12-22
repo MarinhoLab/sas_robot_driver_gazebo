@@ -36,7 +36,7 @@ import yaml
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from dqrobotics import DQ, E_, k_
 from gz.math7 import Quaterniond
-from gz.msgs10.pose_v_pb2 import Pose_V
+from gz.msgs10.pose_v_pb2 import Pose_V  # pyright: ignore[reportAttributeAccessIssue]
 from gz.transport13 import Node as GazeboNode
 
 from marinholab.sas.core.modeling import ActuationType, SerialManipulatorSimulatorFriendly
@@ -301,7 +301,9 @@ def sdf2manipulator(scene):
     """Provide what the command prints for the scene, and the name of the model that it found."""
     output = subprocess.run([EXECUTABLES / "sdf2manipulator", scene.file, "--joint-limits"],
                             check=True, capture_output=True, text=True).stdout
-    return yaml.safe_load(output), re.search(r"# loaded \d+ joints from (\S+)", output)[1]
+    name = re.search(r"# loaded \d+ joints from (\S+)", output)
+    assert name is not None, output
+    return yaml.safe_load(output), name[1]
 
 
 def test_joint_limits(scene):
