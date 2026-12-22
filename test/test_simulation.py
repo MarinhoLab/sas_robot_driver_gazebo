@@ -36,8 +36,6 @@ import yaml
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from dqrobotics import DQ, E_, k_
 from gz.math7 import Quaterniond
-from gz.msgs10.boolean_pb2 import Boolean
-from gz.msgs10.pose_pb2 import Pose
 from gz.msgs10.pose_v_pb2 import Pose_V
 from gz.transport13 import Node as GazeboNode
 
@@ -236,16 +234,18 @@ def test_plugins(start, tmp_path):
         np.testing.assert_allclose(poses.poses[name][0], position, atol=1e-6)
         np.testing.assert_allclose(poses.poses[name][1], turned, atol=1e-6)
 
-    node = GazeboNode()
+    def set_pose(name, x):
+        # In another process: the Python binding of gz-transport 13.5 holds the GIL while it waits for the answer. The
+        # callback of a pose that arrives before the answer needs the GIL too, and then the request always times out.
+        return subprocess.check_output(
+            ["gz", "service", "-s", "/world/w/set_pose_scoped", "--reqtype", "gz.msgs.Pose", "--reptype",
+             "gz.msgs.Boolean", "--timeout", "10000", "--req", f'name: "{name}", position: {{x: {x}}}, orientation: {{w: 1}}'],
+            stderr=subprocess.STDOUT, text=True, timeout=TIMEOUT).strip()
+
     for x, name in enumerate(["outer", "w/outer", "/w/outer", "w::outer"], start=1):
-        request = Pose(name=name)
-        request.position.x = x
-        request.orientation.w = 1.0
-        answered, answer = node.request("/world/w/set_pose_scoped", request, Pose, Boolean, 5000)
-        assert answered and answer.data
+        assert set_pose(name, x) == "data: true"
         wait_until(lambda x=x: np.allclose(poses.poses["outer/inner/link"][0], [x + 1, 0, 0.5], atol=1e-6))
-    answered, answer = node.request("/world/w/set_pose_scoped", Pose(name="nothing"), Pose, Boolean, 5000)
-    assert answered and not answer.data
+    assert set_pose("nothing", 0) == ""  # This is how the command shows false.
 
 
 class Scene:
