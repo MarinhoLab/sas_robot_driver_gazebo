@@ -28,7 +28,8 @@ marinholab.sas.core.RobotDriver that sas_robot_driver.RobotDriverROS accepts.
 from sas_robot_driver_gazebo._sas_robot_driver_gazebo import (
     RobotDriverGazebo,
     RobotDriverGazeboConfiguration,
+    sigint_shutdown_signaler,
 )
 
 ## The names this package exports.
-__all__ = ["RobotDriverGazebo", "RobotDriverGazeboConfiguration"]
+__all__ = ["RobotDriverGazebo", "RobotDriverGazeboConfiguration", "sigint_shutdown_signaler"]

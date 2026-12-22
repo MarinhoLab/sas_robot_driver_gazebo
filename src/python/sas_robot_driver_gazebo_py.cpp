@@ -39,6 +39,11 @@
  * `configuration` attribute (the getters return NumPy arrays).
  */
 
+#include <atomic>
+#include <csignal>
+#include <memory>
+#include <stdexcept>
+
 #include <pybind11/pybind11.h>
 #include <pybind11/eigen.h>
 #include <pybind11/stl.h>
@@ -48,6 +53,23 @@
 namespace py = pybind11;
 using sas::RobotDriverGazebo;
 using sas::RobotDriverGazeboConfiguration;
+
+/// Set by SIGINT; see sigint_shutdown_signaler.
+static std::atomic_bool kill_this_process{false};
+
+/**
+ * @brief A ShutdownSignaler that CTRL+C triggers, as in the C++ node.
+ *
+ * Python handles CTRL+C only between two Python instructions, so not while
+ * RobotDriverROS::control_loop() runs.
+ * @return The ShutdownSignaler. From then on, CTRL+C raises no KeyboardInterrupt.
+ */
+static std::shared_ptr<marinholab::sas::core::ShutdownSignaler> sigint_shutdown_signaler()
+{
+    if (std::signal(SIGINT, [](int) { kill_this_process = true; }) == SIG_ERR)
+        throw std::runtime_error("Error setting the signal int handler.");
+    return std::make_shared<marinholab::sas::core::ShutdownSignaler>(&kill_this_process);
+}
 
 /**
  * @brief The Python module sas_robot_driver_gazebo._sas_robot_driver_gazebo.
@@ -72,6 +94,10 @@ PYBIND11_MODULE(_sas_robot_driver_gazebo, m)
                        "Prefix of the joints' command topics: prefix + joint name + '/0/cmd_pos'.")
         .def_readwrite("joint_states_topic", &RobotDriverGazeboConfiguration::joint_states_topic,
                        "Gazebo topic of the joint states (gz.msgs.Model, from a JointStatePublisher).");
+
+    m.def("sigint_shutdown_signaler", &sigint_shutdown_signaler,
+          "A ShutdownSignaler that CTRL+C triggers. RobotDriverROS.control_loop() needs it to end with CTRL+C, because "
+          "Python cannot raise KeyboardInterrupt while it runs.");
 
     // py::smart_holder, as marinholab.sas.core binds RobotDriver: a std::shared_ptr
     // holder is refused by RobotDriverROS ("Non-owning holder (load_as_shared_ptr)").

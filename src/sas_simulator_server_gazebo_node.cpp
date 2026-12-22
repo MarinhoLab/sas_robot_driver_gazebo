@@ -183,6 +183,9 @@ private:
  */
 int main(int argc, char** argv)
 {
+    if (signal(SIGINT, sig_int_handler) == SIG_ERR)
+        throw std::runtime_error("::Error setting the signal int handler.");
+
     rclcpp::init(argc, argv, rclcpp::InitOptions(), rclcpp::SignalHandlerOptions::None);
     auto node = std::make_shared<rclcpp::Node>("sas_simulator_server_gazebo_node");
 

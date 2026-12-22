@@ -34,9 +34,12 @@ import rclpy
 from rclpy.node import Node
 
 from sas_common import rclcpp_init, rclcpp_Node
-from sas_core import ShutdownSignaler
 from sas_robot_driver import RobotDriverROS, RobotDriverROSConfiguration
-from sas_robot_driver_gazebo import RobotDriverGazebo, RobotDriverGazeboConfiguration
+from sas_robot_driver_gazebo import (
+    RobotDriverGazebo,
+    RobotDriverGazeboConfiguration,
+    sigint_shutdown_signaler,
+)
 
 
 def main():
@@ -71,7 +74,8 @@ def main():
         rospy_node.declare_parameter('thread_sampling_time_sec', 0.002)
         sampling_time = rospy_node.get_parameter('thread_sampling_time_sec').get_parameter_value().double_value
 
-        ss = ShutdownSignaler()
+        # control_loop() does not return to Python before it ends, so CTRL+C has to end it.
+        ss = sigint_shutdown_signaler()
         gazebo_cfg = RobotDriverGazeboConfiguration()
         gazebo_cfg.joint_names = list(joint_names)
 

@@ -37,7 +37,23 @@
 namespace sas
 {
 
-std::unique_ptr<ObjectServerGazebo::PoseSubscriberSingleton> ObjectServerGazebo::pose_subscriber_;
+std::weak_ptr<ObjectServerGazebo::PoseSubscriber> ObjectServerGazebo::shared_pose_subscriber_;
+
+ObjectServerGazebo::PoseSubscriber::PoseSubscriber(const std::string& topic)
+{
+    const std::function<void(const gz::msgs::Pose_V&)> callback = [poses = poses_](const gz::msgs::Pose_V& msg)
+    {
+        std::scoped_lock lock(poses->mutex);
+        poses->msg = msg;
+    };
+    gazebo_node_.Subscribe(topic, callback);
+}
+
+gz::msgs::Pose_V ObjectServerGazebo::PoseSubscriber::get_poses() const
+{
+    std::scoped_lock lock(poses_->mutex);
+    return poses_->msg;
+}
 
 void ObjectServerGazebo::_set_pose_service_response_callback(const gz::msgs::Boolean&, const bool)
 {
@@ -54,12 +70,11 @@ ObjectServerGazebo::ObjectServerGazebo(const std::shared_ptr<ObjectServer>& obje
       gazebo_set_pose_service_name_(gazebo_set_pose_service_name)
 {
     pose_to_gazebo_msg_.set_name(gazebo_entity_name_);
+    pose_subscriber_ = shared_pose_subscriber_.lock();
     if (!pose_subscriber_)
     {
-        pose_subscriber_ = std::make_unique<PoseSubscriberSingleton>();
-        pose_subscriber_->gazebo_node_.Subscribe(gazebo_world_dynamic_pose_topic,
-                                                 &PoseSubscriberSingleton::_get_pose_subscriber_callback,
-                                                 pose_subscriber_.get());
+        pose_subscriber_ = std::make_shared<PoseSubscriber>(gazebo_world_dynamic_pose_topic);
+        shared_pose_subscriber_ = pose_subscriber_;
     }
 }
 
@@ -90,11 +105,7 @@ void ObjectServerGazebo::update()
         }
     }
     //Get current pose from Gazebo
-    gz::msgs::Pose_V poses_from_gazebo;
-    {
-        std::scoped_lock lock(ObjectServerGazebo::pose_subscriber_->msg_mutex);
-        poses_from_gazebo = ObjectServerGazebo::pose_subscriber_->poses_from_gazebo_;
-    }
+    const auto poses_from_gazebo = pose_subscriber_->get_poses();
     for (auto i = 0; i < poses_from_gazebo.pose_size(); i++)
     {
         auto pose = poses_from_gazebo.pose(i);

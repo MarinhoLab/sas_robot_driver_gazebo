@@ -33,6 +33,11 @@
  * Declares ObjectServerGazebo and its configuration data.
  */
 
+#include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
+
 #include <dqrobotics/DQ.h>
 
 #include <gz/msgs.hh>
@@ -67,23 +72,26 @@ struct ObjectServerGazeboConfiguration
 class ObjectServerGazebo : private sas::Object
 {
 private:
-    class PoseSubscriberSingleton
+    /// The latest poses of a Gazebo topic.
+    class PoseSubscriber
     {
-    public:
-        std::mutex msg_mutex;
-        void _get_pose_subscriber_callback(const gz::msgs::Pose_V& msg)
+    private:
+        struct Poses
         {
-            std::unique_lock<std::mutex> lock(msg_mutex, std::try_to_lock);
-            if (lock.owns_lock())
-            {
-                poses_from_gazebo_ = msg;
-            }
-        }
+            std::mutex mutex;
+            gz::msgs::Pose_V msg;
+        };
+        // Shared with the callback, which a thread of Gazebo can still be running after the end of the subscriber.
+        std::shared_ptr<Poses> poses_{std::make_shared<Poses>()};
         gz::transport::Node gazebo_node_;
-        gz::msgs::Pose_V poses_from_gazebo_;
+
+    public:
+        explicit PoseSubscriber(const std::string& topic);
+        gz::msgs::Pose_V get_poses() const;
     };
 
-    static std::unique_ptr<PoseSubscriberSingleton> pose_subscriber_;
+    static std::weak_ptr<PoseSubscriber> shared_pose_subscriber_;  ///< The one that all instances use.
+    std::shared_ptr<PoseSubscriber> pose_subscriber_;              ///< Ends with the last instance.
     std::shared_ptr<ObjectServer> object_server_;
 
     std::string gazebo_entity_name_;
