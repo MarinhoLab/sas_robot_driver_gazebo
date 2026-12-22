@@ -22,8 +22,9 @@ Response: gz.msgs.Boolean
 The plugin accepts names such as:
 
 ```text
+robot
+my_world/robot
 robot/base_link
-my_world/robot/base_link
 robot::base_link
 ```
 
@@ -32,6 +33,11 @@ It resolves them to the current Gazebo entity ID and forwards the request to:
 ```text
 /world/<world>/set_pose
 ```
+
+Gazebo decides what it moves, and that is only a model that is not inside another
+one. For a nested model it logs `Unable to set world pose for nested models`, and
+for a link it does nothing. The response is `true` in both cases. It is `false` if
+there is no entity with the name.
 
 ## Build standalone
 
@@ -67,7 +73,7 @@ gz service -s /world/ur3e_world/set_pose_scoped \
   --reqtype gz.msgs.Pose \
   --reptype gz.msgs.Boolean \
   --timeout 1000 \
-  --req 'name: "robot/base_link", position: {x: 1.0, y: 0.0, z: 0.5}, orientation: {w: 1.0}'
+  --req 'name: "my_world/robot", position: {x: 1.0, y: 0.0, z: 0.5}, orientation: {w: 1.0}'
 ```
 
 The plugin keeps compatibility with Gazebo's default service by using
@@ -79,7 +85,7 @@ request reaches the default `/world/<world>/set_pose` service.
 Add this directory as a subdirectory from the top-level CMakeLists.txt:
 
 ```cmake
-add_subdirectory(plugins/scoped_set_pose)
+add_subdirectory(src/plugins/scoped_set_pose_plugin)
 ```
 
 If installing into your package instead of this standalone project, adjust the

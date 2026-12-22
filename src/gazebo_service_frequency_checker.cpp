@@ -56,7 +56,7 @@ int main(int, char**)
     {
         auto z = 0.001 * i;
         req.mutable_position()->set_z(z);
-        node.Request("/world/ur3e_position_world/set_pose", req, response_callback);
+        node.Request("/world/ur3e_world/set_pose", req, response_callback);
         clock.update_and_sleep();
     }
 

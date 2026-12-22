@@ -6,7 +6,7 @@ all models and, optionally, all links and joints.
 Each `gz.msgs.Pose` entry contains:
 
 - `id`: Gazebo entity ID
-- `name`: Gazebo scoped name, such as `robot::arm_link`
+- `name`: Gazebo scoped name, such as `robot/arm_link`
 - `position` and `orientation`: pose resolved in the world frame
 
 The world name is deliberately excluded from the scoped name.
