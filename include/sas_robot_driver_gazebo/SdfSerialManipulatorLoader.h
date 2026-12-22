@@ -35,7 +35,10 @@
  *   joint <pose>        (rel. to parent link) -> offset_before_[i]
  *   joint <type>+<axis> (about +z)           -> actuation_types_[i]
  *   child link <pose>   (rel. to joint)      -> offset_after_[i]
- *   base link <pose>    (world)             -> reference_frame_
+ *   base link <pose>    (rel. to the model)  -> reference_frame_
+ *
+ * The poses in the file can be relative to other frames, also to the default
+ * ones of SDF: they are converted.
  *
  * The conversion from an SDF pose to a dual quaternion is a homomorphism with
  * respect to dqrobotics' DQ::operator* (verified against gz::math::Pose3d

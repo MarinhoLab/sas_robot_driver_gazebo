@@ -40,6 +40,7 @@
 #include <sdf/Model.hh>
 #include <sdf/ParserConfig.hh>
 #include <sdf/Root.hh>
+#include <sdf/SemanticPose.hh>
 #include <sdf/World.hh>
 
 namespace sas_robot_driver_gazebo
@@ -60,6 +61,15 @@ std::string StripScheme(const std::string& uri)
 {
     const std::size_t pos = uri.find("://");
     return pos == std::string::npos ? uri : uri.substr(pos + 3);
+}
+
+/**
+ * @brief The folder of a file, "." for a file in the current one.
+ */
+std::string FolderOf(const std::string& path)
+{
+    const std::string folder = std::filesystem::path(path).parent_path().string();
+    return folder.empty() ? "." : folder;
 }
 
 /**
@@ -99,6 +109,19 @@ struct ModelCandidate
     std::string scope;  // "::"-separated path of model names to this model
     const sdf::Model* model;
 };
+
+/**
+ * @brief How deeply a model is nested, which is the number of "::" in its scope.
+ */
+std::size_t DepthOf(const std::string& scope)
+{
+    std::size_t depth = 0;
+    for (std::size_t pos = scope.find("::"); pos != std::string::npos; pos = scope.find("::", pos + 2))
+    {
+        ++depth;
+    }
+    return depth;
+}
 
 /**
  * @brief Recursively collect candidate kinematic models.
@@ -193,6 +216,25 @@ DQ_robotics::DQ PoseToDq(const gz::math::Pose3d& pose)
     return DQ_robotics::DQ(qw, qx, qy, qz, dw, dx, dy, dz);
 }
 
+/**
+ * @brief The pose of a link or joint as a unit dual quaternion, in the frame of
+ *        the link or joint called @p frame, or of the model if that is empty.
+ *
+ * @details An SDF pose is in the frame that its relative_to names. Without
+ * one, a link is in the frame of the model and a joint in that of its child
+ * link.
+ */
+DQ_robotics::DQ PoseInFrame(const sdf::SemanticPose& pose, const std::string& frame)
+{
+    gz::math::Pose3d pose_in_frame;
+    const sdf::Errors errors = pose.Resolve(pose_in_frame, frame);
+    if (!errors.empty())
+    {
+        throw std::runtime_error("Could not get a pose in the frame of '" + frame + "': " + errors.front().Message());
+    }
+    return PoseToDq(pose_in_frame);
+}
+
 using Model = marinholab::sas::core::modeling::SerialManipulatorSimulatorFriendly;
 using Actuation = Model::ActuationType;
 
@@ -207,10 +249,7 @@ bool IsUnitZ(const gz::math::Vector3d& axis)
 SdfManipulatorResult SdfSerialManipulatorLoader::LoadFromFile(const std::string& path,
                                                               const std::string& model_scope) const
 {
-    const std::filesystem::path fs_path(path);
-    const std::string base_dir = fs_path.is_relative() ? std::string(".") : fs_path.parent_path().string();
-
-    const sdf::ParserConfig config = MakeParserConfig(base_dir);
+    const sdf::ParserConfig config = MakeParserConfig(FolderOf(path));
     sdf::Root root;
     const sdf::Errors errors = root.Load(path, config);
 
@@ -233,11 +272,11 @@ SdfManipulatorResult SdfSerialManipulatorLoader::LoadFromFile(const std::string&
     const ModelCandidate* selected = nullptr;
     if (model_scope.empty())
     {
-        // Automatic: unique candidate, or the most deeply nested one (longest
-        // scope, i.e. most "::" separators) when several exist.
+        // Automatic: unique candidate, or the most deeply nested one when
+        // several exist (the first one of them, if they are equally deep).
         for (const auto& c : candidates)
         {
-            if (selected == nullptr || c.scope.length() > selected->scope.length())
+            if (selected == nullptr || DepthOf(c.scope) > DepthOf(selected->scope))
             {
                 selected = &c;
             }
@@ -273,10 +312,7 @@ SdfManipulatorResult SdfSerialManipulatorLoader::LoadFromFile(const std::string&
 
 SdfManipulatorResult SdfSerialManipulatorLoader::LoadFromSdfFile(const std::string& path) const
 {
-    const std::filesystem::path fs_path(path);
-    const std::string base_dir = fs_path.is_relative() ? std::string(".") : fs_path.parent_path().string();
-
-    const sdf::ParserConfig config = MakeParserConfig(base_dir);
+    const sdf::ParserConfig config = MakeParserConfig(FolderOf(path));
     sdf::Root root;
     const sdf::Errors errors = root.Load(path, config);
 
@@ -342,11 +378,16 @@ SdfManipulatorResult SdfSerialManipulatorLoader::LoadFromModel(const sdf::Model*
         for (uint64_t i = 0; i < model->JointCount(); ++i)
         {
             const sdf::Joint* j = model->JointByIndex(i);
-            if (j && j->ParentName() == current)
+            if (j == nullptr || j->ParentName() != current)
             {
-                joint = j;
-                break;
+                continue;
             }
+            if (joint != nullptr)
+            {
+                throw std::runtime_error("Link '" + current + "' is the parent of the joints '" + joint->Name() +
+                                         "' and '" + j->Name() + "'; the model is not a serial manipulator.");
+            }
+            joint = j;
         }
         if (joint == nullptr)
         {
@@ -403,8 +444,8 @@ SdfManipulatorResult SdfSerialManipulatorLoader::LoadFromModel(const sdf::Model*
         }
         const sdf::Link* child = it->second;
 
-        offset_before.push_back(PoseToDq(joint->RawPose()));
-        offset_after.push_back(PoseToDq(child->RawPose()));
+        offset_before.push_back(PoseInFrame(joint->SemanticPose(), current));
+        offset_after.push_back(PoseInFrame(child->SemanticPose(), joint->Name()));
         actuation_types.push_back(act);
         joint_names.push_back(joint->Name());
         link_names.push_back(childName);
@@ -435,8 +476,8 @@ SdfManipulatorResult SdfSerialManipulatorLoader::LoadFromModel(const sdf::Model*
 
     Model manipulator(offset_before, offset_after, actuation_types);
 
-    // Reference frame: pose of the base link in the world.
-    manipulator.set_reference_frame(PoseToDq(base->RawPose()));
+    // Reference frame: pose of the base link in the frame of the model.
+    manipulator.set_reference_frame(PoseInFrame(base->SemanticPose(), ""));
     manipulator.set_name(model->Name());
 
     if (lower_limits.size() == static_cast<Eigen::Index>(actuation_types.size()))

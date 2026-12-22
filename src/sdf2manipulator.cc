@@ -30,6 +30,7 @@
 
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 
@@ -109,6 +110,9 @@ int main(int argc, char** argv)
         const auto result = loader.LoadFromFile(path, model_scope);
 
         const auto& model = result.model;
+
+        // The default of 6 digits is not enough: the dual quaternions would not be unit ones for DQ Robotics.
+        std::cout.precision(std::numeric_limits<double>::digits10);
 
         // Actuation types.
         std::cout << "actuation_types:\n";
