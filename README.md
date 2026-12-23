@@ -16,12 +16,12 @@ The folders below have special meanings, the others follow usual naming.
 | Folder    | Meaning                                                                                                    |
 |-----------|------------------------------------------------------------------------------------------------------------|
 | `sdf`     | Base Gazebo scene files.                                                                                   |
-| `vendor`  | Vendor models. Check the licenses if you decide to use them in your work. They are not shared in this repo |
+| `vendor`  | Vendor models. Check the licenses if you decide to use them in your work. Only `mujoco_exported/iiwa14` is shared in this repo |
 | `convert` | Vendor-model to Gazebo-SDF conversion scripts. See `convert/README.md` for usage.                          |
 
 ## Vendor Setup
 
-Vendor robot models are not shared in this repository. `scripts/setup_vendor.sh`
+The other vendor models are not shared in this repository. `scripts/setup_vendor.sh`
 clones them into `~/.sas/sas_robot_driver_gazebo/vendor`, skipping any that are
 already present:
 
@@ -112,6 +112,16 @@ ros2 launch sas_robot_driver_gazebo robot_driver_server_launch.py
 ros2 launch sas_robot_driver_gazebo object_server_launch.py
 ros2 launch sas_robot_driver_gazebo simulator_server_launch.py
 ```
+
+#### Example scripts
+
+They run with `ros2 run sas_robot_driver_gazebo <script>`, and move the robot or the object of a simulation that is
+already running. Their parameter is set with e.g. `--ros-args -p robot_topic_name:=<name>`.
+
+| Script | Parameter | Default | Purpose |
+|---|---|---|---|
+| `joint_interface_example.py` | `robot_topic_name` | `sas_robot_driver_gazebo/UR5` | The `robot_name` of the robot to move, e.g. `ur3e_1` |
+| `object_client_example.py` | `object_name` | `frame_x` | The object to move, one of the `entity_names` |
 
 ## SDF Serial-Manipulator Loader
 
