@@ -34,7 +34,7 @@ import numpy as np
 import pytest
 import yaml
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
-from dqrobotics import DQ, E_, k_
+from dqrobotics import DQ, E_, j_, k_
 from gz.math7 import Quaterniond
 from gz.msgs10.pose_v_pb2 import Pose_V  # pyright: ignore[reportAttributeAccessIssue]
 from gz.transport13 import Node as GazeboNode
@@ -348,6 +348,18 @@ def test_object_moves_to_its_target(scene):
 
     scene.wait_until(there)
     assert np.abs(scene.other_object.get_pose().vec8() - other.vec8()).max() < 1e-6
+
+
+def test_camera_looks_at_the_robot(scene):
+    """The teleoperation of sas_ur_control_template maps the movements of the operator with this frame."""
+    if scene.file.stem != "ur3e_world":
+        pytest.skip("Only the scene of the teleoperation has a camera.")
+    scene.wait_until(lambda: "frame_camera" in scene.poses.poses)
+    position, orientation = scene.poses.poses["frame_camera"]
+    r = DQ(orientation)
+    np.testing.assert_allclose((r * j_ * r.conj()).vec3(), [0, 0, 1], atol=1e-6)
+    to_the_robot = -position * [1, 1, 0]
+    np.testing.assert_allclose((r * k_ * r.conj()).vec3(), to_the_robot / np.linalg.norm(to_the_robot), atol=1e-6)
 
 
 def test_stop_and_start_the_simulation(scene):
