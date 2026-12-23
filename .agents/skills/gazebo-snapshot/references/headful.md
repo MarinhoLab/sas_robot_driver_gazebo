@@ -13,8 +13,8 @@ client.
 
 Two ways to give the GUI a display in Docker:
 
-1. **Xvfb inside the container** (no real monitor needed) — the project's own
-   `docker/test.sh` already starts `Xvfb :99`.
+1. **Xvfb inside the container** (no real monitor needed) — the image does not
+   have it. `SKILL.md` shows how to install and start it as `:99`.
 2. **X11 forwarding from the host** — the host's X server hosts the window
    (the repo's `docker/service_gazebo.yml` wires up `/tmp/.X11-unix` and
    `~/.Xauthority` for exactly this).

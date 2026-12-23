@@ -46,7 +46,8 @@ window title may need adjusting.
   `docker build -f docker/Dockerfile .` + `docker run`), then work in it.
   For a quick isolated test, launch a bare container from the same base image:
   `docker run -dit --name gz_snap ghcr.io/marinholab/gazebo:jazzy bash`.
-- Copy the helper script(s) into the container before use, e.g.
+- Create the folder `/snap` in the container and copy the helper script(s) into it
+  before use, e.g. `docker exec <c> mkdir -p /snap` and then
   `docker cp .agents/skills/gazebo-snapshot/scripts/snapshot_camera.py <c>:/snap/`.
 
 ## Workflow 1 — Headless camera snapshot
@@ -81,7 +82,7 @@ model.sdf` does not merge the two files — pass a single world file. See
 ### Step 2: Launch the sim server-only
 
 ```bash
-docker exec <c> bash -c 'cd <dir> && DISPLAY=:99 nohup gz sim -s <world>.sdf > /snap/sim.log 2>&1 & echo started'
+docker exec <c> bash -c 'cd <dir> && nohup gz sim -s <world>.sdf > /snap/sim.log 2>&1 & echo started'
 sleep 12
 docker exec <c> bash -c 'gz topic -l | grep -i image'   # confirm topic exists
 ```
@@ -104,9 +105,10 @@ grabs the first `gz.msgs.Image`, decodes it with Pillow, and saves a PNG.
 
 ### Step 1: Launch with the GUI on an X server
 
-- **Xvfb in the container** (recommended, no monitor): the project's
-  `docker/test.sh` already starts `Xvfb :99`.
+- **Xvfb in the container** (recommended, no monitor). The image does not have
+  it, so install it first. The second command starts it.
   ```bash
+  docker exec <c> bash -c 'apt-get update && apt-get install -y xvfb'
   docker exec <c> bash -c 'pgrep -x Xvfb >/dev/null || /usr/bin/Xvfb :99 -screen 0 1280x1024x24 & sleep 3; cd <dir> && DISPLAY=:99 nohup gz sim <world>.sdf > /snap/gui.log 2>&1 & echo started'
   sleep 12
   ```

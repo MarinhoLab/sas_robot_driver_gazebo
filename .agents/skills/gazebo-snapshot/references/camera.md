@@ -80,7 +80,7 @@ repo's `sdf/*_world.sdf` already include them):
 ## Headless launch
 
 `gz sim -s world.sdf` runs the simulation server only (no GUI). No display is
-required, but in Docker the container already sets `DISPLAY=:99`; keep it.
+required.
 The `-s` (server-only) flag is what makes it headless.
 
 ```bash
@@ -91,7 +91,7 @@ Run it in the background (nohup) so the container shell stays usable, then
 capture from a second exec:
 
 ```bash
-docker exec <container> bash -c 'cd <dir> && DISPLAY=:99 nohup gz sim -s <world>.sdf > /snap/sim.log 2>&1 & echo started'
+docker exec <container> bash -c 'cd <dir> && nohup gz sim -s <world>.sdf > /snap/sim.log 2>&1 & echo started'
 sleep 12   # let the world load and the sensor start publishing
 docker exec <container> bash -c 'gz topic -l | grep -i image'
 ```

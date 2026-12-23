@@ -7,7 +7,9 @@ for AI agents working on these scripts.
 ## Two-layer design
 
 - `host_convert_<vendor>.sh` — runs **on the host machine**, from the
-  repository root. Builds the converter image, runs a container, and copies
+  repository root. Builds the converter image, runs a container, copies the
+  vendor models of `scripts/setup_vendor.sh` into it
+  (`~/.sas/sas_robot_driver_gazebo/vendor` to `/root/sas/vendor`), and copies
   the result back out.
 - `convert_<vendor>.sh` — runs **inside the container** at `/root/sas`
   (the repo is baked into the image by `docker/converter/Dockerfile` via
@@ -49,7 +51,7 @@ The container script is an implementation detail of the host script.
 - **UR** (`convert_ur.sh`): builds the vendored `ur_description` package with
   `colcon build` first (its `install/setup.bash` is sourced afterwards), then
   renders the xacro directly
-  (`xacro ur.urdf.xacro name:="<robot>_1" ur_type="<robot>"`). Robot argument
+  (`xacro ur.urdf.xacro name:="<robot>_1" ur_type:="<robot>"`). Robot argument
   is any UR type shipped in
   `Universal_Robots_ROS2_Description` (e.g. `ur3e`, `ur30`, `ur5`).
 - **Unitree** (`convert_unitree.sh`): the `<robot>_description` packages are
@@ -61,7 +63,8 @@ The container script is an implementation detail of the host script.
 - **AgileX** (`convert_agilex.sh`): the vendor URDF path contains a typo in
   the package folder name (`..._desription` — "description" misspelled in
   the upstream `ugv_gazebo_sim` repo). Keep the typo when editing the path;
-  do not "fix" it.
+  do not "fix" it. Only `ranger` has this folder, so it is the only robot that
+  the script can convert.
 
 ## Output convention
 

@@ -45,7 +45,7 @@ Each node loads its parameters from a YAML configuration file. The default is
 |---|---|
 | **Executable** | `sas_robot_driver_ros_gazebo_node` (C++, default of `robot_driver_server_launch.py`), or `sas_robot_driver_ros_gazebo.py` (`implementation:=python`) |
 | **ROS node name** | `ur3e_1` (set by the `name` launch argument of `robot_driver_server_launch.py`) |
-| **Description** | Bridges ROS and Gazebo. Subscribes to Gazebo joint states and publishes target joint positions, running the `RobotDriverROS` control loop. |
+| **Description** | Bridges ROS and Gazebo. Subscribes to Gazebo joint states and publishes target joint positions, running the `RobotDriverROS` control loop. It supports only target joint positions, not velocities or forces. |
 
 #### Parameters
 
@@ -127,16 +127,16 @@ already running. Their parameter is set with e.g. `--ros-args -p robot_topic_nam
 
 ```console
 # Print the kinematics of a serial-manipulator SDF model as YAML.
-sdf2manipulator sdf/r820.sdf
+ros2 run sas_robot_driver_gazebo sdf2manipulator sdf/r820.sdf
 
 # Also print the per-joint limits.
-sdf2manipulator sdf/r820.sdf --joint-limits
+ros2 run sas_robot_driver_gazebo sdf2manipulator sdf/r820.sdf --joint-limits
 
 # Load the kinematic model from a world file (auto-detected).
-sdf2manipulator sdf/ur3e_world.sdf
+ros2 run sas_robot_driver_gazebo sdf2manipulator sdf/ur3e_world.sdf
 
 # Select a specific (possibly nested) model by its "::"-separated scope.
-sdf2manipulator sdf/ur3e_world.sdf --model-scope "ur3e::ur3e_position_controller::ur3e"
+ros2 run sas_robot_driver_gazebo sdf2manipulator sdf/ur3e_world.sdf --model-scope "ur3e::ur3e_position_controller::ur3e"
 ```
 
 `r820.sdf` (7 revolute joints) and `ur30.sdf` / `ur3e.sdf` (6 revolute joints
