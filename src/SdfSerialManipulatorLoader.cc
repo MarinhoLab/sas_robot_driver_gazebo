@@ -93,7 +93,7 @@ sdf::ParserConfig MakeParserConfig(const std::string& base_dir)
             const std::string name = StripScheme(uri);
             if (name.empty())
             {
-                return std::string();
+                return {};
             }
             const std::filesystem::path candidate = std::filesystem::path(base_dir) / name;
             return std::filesystem::exists(candidate) ? candidate.string() : std::string();
@@ -131,6 +131,7 @@ std::size_t DepthOf(const std::string& scope)
  * base joint, no links) and static models (links but no joints) are skipped,
  * as are their ancestors.
  */
+// NOLINTNEXTLINE(misc-no-recursion): models can contain models.
 void CollectModelCandidates(const sdf::Model* model, const std::string& scope, std::vector<ModelCandidate>& candidates)
 {
     if (model == nullptr)
@@ -333,6 +334,7 @@ SdfManipulatorResult SdfSerialManipulatorLoader::LoadFromSdfFile(const std::stri
     return result;
 }
 
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static): part of the public interface.
 SdfManipulatorResult SdfSerialManipulatorLoader::LoadFromModel(const sdf::Model* model) const
 {
     if (model == nullptr)
@@ -414,7 +416,7 @@ SdfManipulatorResult SdfSerialManipulatorLoader::LoadFromModel(const sdf::Model*
         }
 
         const sdf::JointType type = joint->Type();
-        Actuation act;
+        Actuation act{};
         std::string actName;
         switch (type)
         {

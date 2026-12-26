@@ -46,6 +46,8 @@
 #include <sas_robot_driver_gazebo/sas_robot_driver_gazebo.hpp>
 
 /// Set by SIGINT; stops the driver's loops through its ShutdownSignaler.
+// The signal handler can only reach a global variable.
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 static std::atomic_bool kill_this_process{false};
 
 /**

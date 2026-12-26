@@ -101,6 +101,7 @@ std::vector<ChainLink> CollectChain(const sdf::Model* model)
 // files (nested models reached through <include> chains).
 namespace
 {
+// NOLINTNEXTLINE(misc-no-recursion): models can contain models.
 const sdf::Model* FindModelIn(const sdf::Model* top, const std::string& top_scope, const std::string& scope)
 {
     if (top == nullptr)
@@ -199,14 +200,15 @@ Eigen::Matrix4d IndependentFkm(const sdf::Model* model, const std::vector<ChainL
         {
             // Rotation about the +z axis of the joint frame.
             Eigen::Matrix4d act = Eigen::Matrix4d::Identity();
-            act.block<3, 3>(0, 0) = Eigen::AngleAxisd(q(i), Eigen::Vector3d::UnitZ()).toRotationMatrix();
+            act.block<3, 3>(0, 0) =
+                Eigen::AngleAxisd(q(static_cast<Eigen::Index>(i)), Eigen::Vector3d::UnitZ()).toRotationMatrix();
             world = world * act;
         }
         else
         {
             // Translation along the +z axis of the joint frame.
             Eigen::Matrix4d act = Eigen::Matrix4d::Identity();
-            act(2, 3) = q(i);
+            act(2, 3) = q(static_cast<Eigen::Index>(i));
             world = world * act;
         }
         world = world * ToMatrix(chain[i].link_pose);
@@ -214,6 +216,7 @@ Eigen::Matrix4d IndependentFkm(const sdf::Model* model, const std::vector<ChainL
     return world;
 }
 
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): counted by Check().
 int g_failures = 0;
 
 void Check(bool cond, const std::string& msg)
@@ -245,7 +248,7 @@ int main(int argc, char** argv)
     long expected_joints = 0;  // 0 => do not check the count.
     if (argc > 2)
     {
-        expected_joints = std::stoul(argv[2]);
+        expected_joints = std::stol(argv[2]);
         if (expected_joints <= 0)
         {
             std::cerr << "Invalid expected joint count: " << argv[2] << "\n";
@@ -317,7 +320,7 @@ int main(int argc, char** argv)
         Eigen::VectorXd q(static_cast<Eigen::Index>(n));
         for (size_t i = 0; i < n; ++i)
         {
-            q(i) = dist(rng);
+            q(static_cast<Eigen::Index>(i)) = dist(rng);
         }
         const DQ_robotics::DQ x = model.fkm(q);
         const Eigen::Matrix4d M = IndependentFkm(sdfModel, chain, q);
@@ -334,7 +337,7 @@ int main(int argc, char** argv)
         Eigen::VectorXd q(static_cast<Eigen::Index>(n));
         for (size_t i = 0; i < n; ++i)
         {
-            q(i) = dist(rng);
+            q(static_cast<Eigen::Index>(i)) = dist(rng);
         }
         const DQ_robotics::DQ x = model.fkm(q);
         const Eigen::Matrix4d M = IndependentFkm(sdfModel, chain, q);

@@ -172,7 +172,7 @@ TEST_F(SdfLoader, SelectsAModel)
     EXPECT_EQ(loader.LoadFromFile("world.sdf", "a_robot_with_a_long_name").joint_names, std::vector<std::string>{"a"});
     try
     {
-        loader.LoadFromFile("world.sdf", "z");
+        static_cast<void>(loader.LoadFromFile("world.sdf", "z"));
         FAIL() << "There is no model z.";
     }
     catch (const std::runtime_error& e)
@@ -195,6 +195,6 @@ TEST_F(SdfLoader, RefusesWhatIsNotASerialManipulator)
     refused(joint("a", "base", "upper", "", "revolute", "<xyz expressed_in='__model__'>0 0 1</xyz>"), "'__model__'");
     refused(joint("a", "upper", "lower"), "'base'");
     refused("", "No kinematic model");
-    EXPECT_THROW(SdfSerialManipulatorLoader().LoadFromFile("not_there.sdf"), std::runtime_error);
-    EXPECT_THROW(SdfSerialManipulatorLoader().LoadFromModel(nullptr), std::runtime_error);
+    EXPECT_THROW(static_cast<void>(SdfSerialManipulatorLoader().LoadFromFile("not_there.sdf")), std::runtime_error);
+    EXPECT_THROW(static_cast<void>(SdfSerialManipulatorLoader().LoadFromModel(nullptr)), std::runtime_error);
 }

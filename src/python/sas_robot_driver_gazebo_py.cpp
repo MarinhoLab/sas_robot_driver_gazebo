@@ -55,6 +55,8 @@ using sas::RobotDriverGazebo;
 using sas::RobotDriverGazeboConfiguration;
 
 /// Set by SIGINT; see sigint_shutdown_signaler.
+// The signal handler can only reach a global variable.
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 static std::atomic_bool kill_this_process{false};
 
 /**

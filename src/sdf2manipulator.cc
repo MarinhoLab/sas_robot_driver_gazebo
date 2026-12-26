@@ -106,7 +106,7 @@ int main(int argc, char** argv)
 
     try
     {
-        sas_robot_driver_gazebo::SdfSerialManipulatorLoader loader;
+        const sas_robot_driver_gazebo::SdfSerialManipulatorLoader loader;
         const auto result = loader.LoadFromFile(path, model_scope);
 
         const auto& model = result.model;

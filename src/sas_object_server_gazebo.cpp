@@ -43,7 +43,7 @@ ObjectServerGazebo::PoseSubscriber::PoseSubscriber(const std::string& topic)
 {
     const std::function<void(const gz::msgs::Pose_V&)> callback = [poses = poses_](const gz::msgs::Pose_V& msg)
     {
-        std::scoped_lock lock(poses->mutex);
+        const std::scoped_lock lock(poses->mutex);
         poses->msg = msg;
     };
     gazebo_node_.Subscribe(topic, callback);
@@ -51,7 +51,7 @@ ObjectServerGazebo::PoseSubscriber::PoseSubscriber(const std::string& topic)
 
 gz::msgs::Pose_V ObjectServerGazebo::PoseSubscriber::get_poses() const
 {
-    std::scoped_lock lock(poses_->mutex);
+    const std::scoped_lock lock(poses_->mutex);
     return poses_->msg;
 }
 
@@ -61,13 +61,13 @@ void ObjectServerGazebo::_set_pose_service_response_callback(const gz::msgs::Boo
 }
 
 ObjectServerGazebo::ObjectServerGazebo(const std::shared_ptr<ObjectServer>& object_server,
-                                       const std::string& gazebo_entity_name,
-                                       const std::string& gazebo_set_pose_service_name,
+                                       // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+                                       std::string gazebo_entity_name, std::string gazebo_set_pose_service_name,
                                        const std::string& gazebo_world_dynamic_pose_topic)
     : sas::Object("sas::ObjectServerGazebo"),
       object_server_(object_server),
-      gazebo_entity_name_(gazebo_entity_name),
-      gazebo_set_pose_service_name_(gazebo_set_pose_service_name)
+      gazebo_entity_name_(std::move(gazebo_entity_name)),
+      gazebo_set_pose_service_name_(std::move(gazebo_set_pose_service_name))
 {
     pose_to_gazebo_msg_.set_name(gazebo_entity_name_);
     pose_subscriber_ = shared_pose_subscriber_.lock();
@@ -108,7 +108,7 @@ void ObjectServerGazebo::update()
     const auto poses_from_gazebo = pose_subscriber_->get_poses();
     for (auto i = 0; i < poses_from_gazebo.pose_size(); i++)
     {
-        auto pose = poses_from_gazebo.pose(i);
+        const auto& pose = poses_from_gazebo.pose(i);
         if (pose.name() == gazebo_entity_name_)
         {
             auto pose_r =
