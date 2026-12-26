@@ -51,7 +51,9 @@
 /*********************************************
  * SIGNAL HANDLER
  * *******************************************/
-#include <signal.h>
+#include <csignal>
+// The signal handler can only reach a global variable.
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 static sas::ShutdownSignaler ss;
 void sig_int_handler(int)
 {
@@ -119,9 +121,12 @@ public:
         if (pose.size() != 6)
             throw std::runtime_error("gui_camera_pose must have 6 values [x, y, z, roll, pitch, yaw], got " +
                                      std::to_string(pose.size()));
-        const double cr = std::cos(pose[3] / 2), sr = std::sin(pose[3] / 2);
-        const double cp = std::cos(pose[4] / 2), sp = std::sin(pose[4] / 2);
-        const double cy = std::cos(pose[5] / 2), sy = std::sin(pose[5] / 2);
+        const double cr = std::cos(pose[3] / 2);
+        const double sr = std::sin(pose[3] / 2);
+        const double cp = std::cos(pose[4] / 2);
+        const double sp = std::sin(pose[4] / 2);
+        const double cy = std::cos(pose[5] / 2);
+        const double sy = std::sin(pose[5] / 2);
         auto* p = request_.mutable_pose();
         p->mutable_position()->set_x(pose[0]);
         p->mutable_position()->set_y(pose[1]);
@@ -171,7 +176,7 @@ private:
     gz::msgs::GUICamera request_;
     std::chrono::duration<double> timeout_;
     std::chrono::steady_clock::time_point start_;
-    std::chrono::steady_clock::time_point last_attempt_{};
+    std::chrono::steady_clock::time_point last_attempt_;
     int requests_sent_{0};
 };
 
@@ -195,13 +200,13 @@ int main(int argc, char** argv)
 
         std::string service_name;  //Example: {"/world/shapes/control"};
         sas::get_ros_parameter(node, "service_name", service_name);
-        double sampling_time;
+        double sampling_time = NAN;
         sas::get_ros_optional_parameter(node, "thread_sampling_time_sec", sampling_time, 0.01);
-        bool autostart;
+        bool autostart = false;
         sas::get_ros_optional_parameter(node, "autostart", autostart, true);
         std::vector<double> gui_camera_pose;
         sas::get_ros_optional_parameter(node, "gui_camera_pose", gui_camera_pose, std::vector<double>{});
-        double gui_camera_timeout;
+        double gui_camera_timeout = NAN;
         sas::get_ros_optional_parameter(node, "gui_camera_timeout_sec", gui_camera_timeout, 60.0);
         std::unique_ptr<GuiCameraMover> gui_camera_mover;
         if (!gui_camera_pose.empty())

@@ -32,6 +32,7 @@
 #include <gz/transport.hh>
 #include <sas_core/sas_clock.hpp>
 
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): counted by the callback.
 static int message_count = 0;
 
 /**
@@ -54,7 +55,7 @@ int main(int, char**)
 {
     sas::Clock clock{0.001};
     gz::transport::Node node;
-    std::string topic = "/world/ur3e_world/dynamic_pose/info";
+    const std::string topic = "/world/ur3e_world/dynamic_pose/info";
 
     // Subscribe to a topic by registering a callback.
     if (!node.Subscribe(topic, cb))

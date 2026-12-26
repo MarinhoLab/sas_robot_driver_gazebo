@@ -90,7 +90,7 @@ public:
         _ecm.Each<gz::sim::components::Model>(
             [&](const gz::sim::Entity& _entity, const gz::sim::components::Model*) -> bool
             {
-                this->AddWorldPose(_entity, _ecm, output);
+                AddWorldPose(_entity, _ecm, output);
                 return true;
             });
 
@@ -100,7 +100,7 @@ public:
             _ecm.Each<gz::sim::components::Link>(
                 [&](const gz::sim::Entity& _entity, const gz::sim::components::Link*) -> bool
                 {
-                    this->AddWorldPose(_entity, _ecm, output);
+                    AddWorldPose(_entity, _ecm, output);
                     return true;
                 });
         }
@@ -111,7 +111,7 @@ public:
             _ecm.Each<gz::sim::components::Joint>(
                 [&](const gz::sim::Entity& _entity, const gz::sim::components::Joint*) -> bool
                 {
-                    this->AddWorldPose(_entity, _ecm, output);
+                    AddWorldPose(_entity, _ecm, output);
                     return true;
                 });
         }
@@ -122,8 +122,8 @@ public:
     }
 
 private:
-    void AddWorldPose(const gz::sim::Entity& _entity, const gz::sim::EntityComponentManager& _ecm,
-                      gz::msgs::Pose_V& _output) const
+    static void AddWorldPose(const gz::sim::Entity& _entity, const gz::sim::EntityComponentManager& _ecm,
+                             gz::msgs::Pose_V& _output)
     {
         const gz::math::Pose3d worldPose = gz::sim::worldPose(_entity, _ecm);
 
@@ -143,7 +143,6 @@ private:
         gz::msgs::Set(poseMsg, worldPose);
     }
 
-private:
     gz::transport::Node node;
     gz::transport::Node::Publisher publisher;
 

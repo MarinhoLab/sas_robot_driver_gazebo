@@ -51,7 +51,7 @@ public:
     void Configure(const gz::sim::Entity& _entity, const std::shared_ptr<const sdf::Element>& _sdf,
                    gz::sim::EntityComponentManager& _ecm, gz::sim::EventManager&) override
     {
-        const auto worldNameComp = _ecm.Component<gz::sim::components::Name>(_entity);
+        auto* const worldNameComp = _ecm.Component<gz::sim::components::Name>(_entity);
 
         if (!worldNameComp)
         {
@@ -96,7 +96,7 @@ public:
                 next[this->WithoutWorldPrefix(full)] = _entity;
             }
 
-            const auto nameComp = _ecm.Component<gz::sim::components::Name>(_entity);
+            const auto* const nameComp = _ecm.Component<gz::sim::components::Name>(_entity);
             if (nameComp)
                 next[nameComp->Data()] = _entity;
         };
@@ -143,7 +143,7 @@ public:
                 return true;
             });
 
-        std::lock_guard<std::mutex> lock(this->mutex);
+        const std::lock_guard<std::mutex> lock(this->mutex);
         this->entityByName = std::move(next);
     }
 
@@ -151,14 +151,14 @@ private:
     bool OnSetPose(const gz::msgs::Pose& _req, gz::msgs::Boolean& _rep)
     {
         gz::msgs::Pose forwarded = _req;
-        const std::string requestedName = _req.name();
+        const std::string& requestedName = _req.name();
 
         gz::sim::Entity entity = gz::sim::kNullEntity;
         if (!requestedName.empty())
         {
             const std::string normalized = this->NormalizeName(requestedName);
 
-            std::lock_guard<std::mutex> lock(this->mutex);
+            const std::lock_guard<std::mutex> lock(this->mutex);
             auto it = this->entityByName.find(normalized);
             if (it == this->entityByName.end())
                 it = this->entityByName.find(this->WithWorldPrefix(normalized));
@@ -233,7 +233,6 @@ private:
         return this->worldName + "/" + _name;
     }
 
-private:
     gz::transport::Node node;
 
     std::string worldName;

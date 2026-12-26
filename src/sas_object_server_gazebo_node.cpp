@@ -41,7 +41,10 @@
 /*********************************************
  * SIGNAL HANDLER
  * *******************************************/
-#include <signal.h>
+#include <csignal>
+#include <cmath>
+// The signal handler can only reach a global variable.
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 static sas::ShutdownSignaler ss;
 void sig_int_handler(int)
 {
@@ -68,7 +71,7 @@ int main(int argc, char** argv)
         sas::get_ros_parameter(node, "set_pose_service_name", configuration.set_pose_service_name);
         sas::get_ros_parameter(node, "get_pose_topic_name", configuration.get_pose_topic_name);
         sas::get_ros_parameter(node, "entity_names", configuration.entity_names);
-        double sampling_time;
+        double sampling_time = NAN;
         sas::get_ros_optional_parameter(node, "thread_sampling_time_sec", sampling_time, 0.01);
 
         sas::Clock clock{sampling_time};
@@ -82,6 +85,7 @@ int main(int argc, char** argv)
         //    };
 
         std::vector<std::unique_ptr<sas::ObjectServerGazebo>> object_server_gazebo_list;
+        object_server_gazebo_list.reserve(configuration.entity_names.size());
         for (const std::string& entity_name : configuration.entity_names)
         {
             object_server_gazebo_list.emplace_back(std::make_unique<sas::ObjectServerGazebo>(

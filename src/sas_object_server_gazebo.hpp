@@ -46,8 +46,6 @@
 #include <sas_core/sas_object.hpp>
 #include <sas_common/sas_object_server.hpp>
 
-using namespace DQ_robotics;
-
 namespace sas
 {
 
@@ -87,7 +85,7 @@ private:
 
     public:
         explicit PoseSubscriber(const std::string& topic);
-        gz::msgs::Pose_V get_poses() const;
+        [[nodiscard]] gz::msgs::Pose_V get_poses() const;
     };
 
     static std::weak_ptr<PoseSubscriber> shared_pose_subscriber_;  ///< The one that all instances use.
@@ -99,14 +97,14 @@ private:
 
     gz::transport::Node gazebo_node_;
     gz::msgs::Pose pose_to_gazebo_msg_;
-    DQ last_pose_to_gazebo_{0};
+    DQ_robotics::DQ last_pose_to_gazebo_{0};
 
-    void _set_pose_service_response_callback(const gz::msgs::Boolean&, const bool);
+    void _set_pose_service_response_callback(const gz::msgs::Boolean&, bool);
 
 public:
     ObjectServerGazebo() = delete;
     ObjectServerGazebo(const ObjectServerGazebo&) = delete;
-    ObjectServerGazebo(ObjectServerGazebo&&) = default;
+    ObjectServerGazebo(ObjectServerGazebo&&) = delete;
 
     /**
          * @brief Construct an ObjectServerGazebo instance.
@@ -116,9 +114,8 @@ public:
          * @param gazebo_set_pose_service_name Gazebo service used to set poses.
          * @param gazebo_world_dynamic_pose_topic Gazebo topic used to read poses.
          */
-    ObjectServerGazebo(const std::shared_ptr<ObjectServer>& object_server, const std::string& gazebo_entity_name,
-                       const std::string& gazebo_set_pose_service_name,
-                       const std::string& gazebo_world_dynamic_pose_topic);
+    ObjectServerGazebo(const std::shared_ptr<ObjectServer>& object_server, std::string gazebo_entity_name,
+                       std::string gazebo_set_pose_service_name, const std::string& gazebo_world_dynamic_pose_topic);
 
     /**
          * @brief Synchronize ObjectServer and Gazebo poses.

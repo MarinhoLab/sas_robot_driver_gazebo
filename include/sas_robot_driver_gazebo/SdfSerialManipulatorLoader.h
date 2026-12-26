@@ -153,7 +153,8 @@ public:
      *         model is found, model_scope does not match, the selected model
      *         is not a serial manipulator, or a joint does not act about +z.
      */
-    SdfManipulatorResult LoadFromFile(const std::string& path, const std::string& model_scope = std::string()) const;
+    [[nodiscard]] SdfManipulatorResult LoadFromFile(const std::string& path,
+                                                    const std::string& model_scope = std::string()) const;
 
     /**
      * @brief Parse an SDF model file and build the kinematic model.
@@ -162,7 +163,7 @@ public:
      * @throws std::runtime_error if the file cannot be parsed, is not a serial
      *         manipulator, or a joint does not act about the +z axis.
      */
-    SdfManipulatorResult LoadFromSdfFile(const std::string& path) const;
+    [[nodiscard]] SdfManipulatorResult LoadFromSdfFile(const std::string& path) const;
 
     /**
      * @brief Build the kinematic model from an already-loaded SDF model.

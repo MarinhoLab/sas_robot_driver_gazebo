@@ -44,7 +44,9 @@
 namespace sas
 {
 
+// The signature stays as it is, so that programs built with earlier versions still find it.
 RobotDriverGazebo::RobotDriverGazebo(const std::shared_ptr<ShutdownSignaler>& shutdown_signaler,
+                                     // NOLINTNEXTLINE(modernize-pass-by-value)
                                      const RobotDriverGazeboConfiguration& configuration)
     : RobotDriver(shutdown_signaler), configuration_(configuration)
 {
@@ -63,7 +65,7 @@ RobotDriverGazebo::RobotDriverGazebo(const std::shared_ptr<ShutdownSignaler>& sh
 
 void RobotDriverGazebo::_joint_states_callback(const gz::msgs::Model& msg)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
+    const std::lock_guard<std::mutex> lock(mutex_);
     for (const auto& joint : msg.joint())
     {
         const auto found = joint_index_.find(joint.name());
@@ -88,7 +90,7 @@ void RobotDriverGazebo::_joint_states_callback(const gz::msgs::Model& msg)
 
 Eigen::VectorXd RobotDriverGazebo::_copy_if_received(const Eigen::VectorXd& values, const std::string& what) const
 {
-    std::lock_guard<std::mutex> lock(mutex_);
+    const std::lock_guard<std::mutex> lock(mutex_);
     if (!all_received_)
         throw std::runtime_error("RobotDriverGazebo: " + what + " not initialized.");
     return values;
@@ -155,7 +157,7 @@ void RobotDriverGazebo::initialize()
     {
         {
             // Unlimited joints (e.g. continuous ones) report infinite limits.
-            std::lock_guard<std::mutex> lock(mutex_);
+            const std::lock_guard<std::mutex> lock(mutex_);
             if (all_received_ && !limit_lower_.array().isNaN().any() && !limit_upper_.array().isNaN().any())
                 break;
         }
@@ -164,7 +166,7 @@ void RobotDriverGazebo::initialize()
                                      configuration_.joint_states_topic + "].");
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
-    std::lock_guard<std::mutex> lock(mutex_);
+    const std::lock_guard<std::mutex> lock(mutex_);
     set_joint_limits({limit_lower_, limit_upper_});
 }
 
